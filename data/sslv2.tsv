@@ -1,0 +1,13 @@
+# SSL 2.0 cipher kinds (3-byte values). The first seven are defined by the
+# SSL 2.0 specification (Netscape, draft-hickman-netscape-ssl-00 section
+# C.4); RC4_64 was added by Microsoft. SSL 2.0 itself is prohibited by
+# RFC 6176.
+# id	name
+0x010080	SSL_CK_RC4_128_WITH_MD5
+0x020080	SSL_CK_RC4_128_EXPORT40_WITH_MD5
+0x030080	SSL_CK_RC2_128_CBC_WITH_MD5
+0x040080	SSL_CK_RC2_128_CBC_EXPORT40_WITH_MD5
+0x050080	SSL_CK_IDEA_128_CBC_WITH_MD5
+0x060040	SSL_CK_DES_64_CBC_WITH_MD5
+0x0700C0	SSL_CK_DES_192_EDE3_CBC_WITH_MD5
+0x080080	SSL_CK_RC4_64_WITH_MD5

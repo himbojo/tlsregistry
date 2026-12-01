@@ -1,0 +1,90 @@
+name: release
+
+# Releases are created only when this workflow is run by hand
+# (Actions → release → Run workflow). It validates the version, runs CI,
+# then creates the vX.Y.Z tag on the tested commit and a GitHub Release.
+# For a Go module the tag is the release: proxy.golang.org and the checksum
+# database (sum.golang.org) record it immutably on first use.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version, e.g. 0.1.0 or 1.0.0-rc.1 (a leading v is optional)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        name: check version and branch
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Releases must be run from main (got $GITHUB_REF)"; exit 1
+          fi
+          VERSION="${INPUT#v}"
+          SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! "$VERSION" =~ $SEMVER ]]; then
+            echo "::error::'$INPUT' is not a semantic version like 0.1.0 or 1.0.0-rc.1"; exit 1
+          fi
+          TAG="v$VERSION"
+          if [[ "${VERSION%%.*}" -ge 2 ]]; then
+            echo "::error::v2+ requires a /v2 module path; not supported by this workflow"; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists"; exit 1
+          fi
+          LATEST="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)"
+          if [[ -n "$LATEST" && "$VERSION" != *-* ]]; then
+            HIGHEST="$(printf '%s\n%s\n' "${LATEST#v}" "$VERSION" | sort -V | tail -n1)"
+            if [[ "$HIGHEST" != "$VERSION" ]]; then
+              echo "::error::$TAG is not newer than the latest release $LATEST"; exit 1
+            fi
+          fi
+          PRERELEASE=false; [[ "$VERSION" == *-* ]] && PRERELEASE=true
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG (prerelease: $PRERELEASE) from $GITHUB_SHA; previous: ${LATEST:-none}" >> "$GITHUB_STEP_SUMMARY"
+
+  ci:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [validate, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          FLAGS=()
+          [[ "$PRERELEASE" == true ]] && FLAGS+=(--prerelease)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG" --generate-notes "${FLAGS[@]}"
+      - name: warm the Go module proxy
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: curl -fsS "https://proxy.golang.org/github.com/${GITHUB_REPOSITORY,,}/@v/${TAG}.info" || true

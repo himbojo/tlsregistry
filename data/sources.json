@@ -1,0 +1,34 @@
+{
+  "comment": "Inputs for internal/cmd/fetch. OpenSSL and GnuTLS files are pinned to a commit and verified by SHA-256 before anything is extracted from them; only the cipher suite names are kept. The IANA registries are fetched fresh and committed as-is so that changes show up in review.",
+  "iana": {
+    "cipher_suites": "https://www.iana.org/assignments/tls-parameters/tls-parameters-4.csv",
+    "supported_groups": "https://www.iana.org/assignments/tls-parameters/tls-parameters-8.csv"
+  },
+  "openssl": [
+    {
+      "release": "master",
+      "commit": "2c112b259312115ff6a880cf6a3cf47acc7f8b8d",
+      "files": [
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/2c112b259312115ff6a880cf6a3cf47acc7f8b8d/ssl/s3_lib.c", "sha256": "cf2f47e7acfb51a975e5a3be7458ea4dfefa02172c97b3cf225bd79c68e963d5"},
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/2c112b259312115ff6a880cf6a3cf47acc7f8b8d/include/openssl/tls1.h", "sha256": "150270a2aa639f3a334f437b69405ca0a6ce9f0d484d711015b37f1b7994112a"},
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/2c112b259312115ff6a880cf6a3cf47acc7f8b8d/include/openssl/ssl3.h", "sha256": "402b8a9a1407ee1f452267067200cef146eb3f7bebeb60a727e4d49023359256"}
+      ]
+    },
+    {
+      "release": "1.0.2-stable",
+      "commit": "12ad22dd16ffe47f8cde3cddb84a160e8cdb3e30",
+      "files": [
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/12ad22dd16ffe47f8cde3cddb84a160e8cdb3e30/ssl/s3_lib.c", "sha256": "0340d703527e7760f2160f4c6fa08be2691b982ec62cae0a9b776d77694a716e"},
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/12ad22dd16ffe47f8cde3cddb84a160e8cdb3e30/ssl/tls1.h", "sha256": "0f950bcbde92dcde6eddefe9d31b3f338e8c5e4991c6eacf0aa9b56361fc928c"},
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/12ad22dd16ffe47f8cde3cddb84a160e8cdb3e30/ssl/ssl3.h", "sha256": "c308262241dedee802511b35abb3aa1085952f5323c54d1988b5914a43092e39"},
+        {"url": "https://raw.githubusercontent.com/openssl/openssl/12ad22dd16ffe47f8cde3cddb84a160e8cdb3e30/ssl/ssl2.h", "sha256": "24545defcf34747785260dbd8c4e60ee411a74b56239c7c4fe6924bba7c2aa05"}
+      ]
+    }
+  ],
+  "gnutls": {
+    "commit": "2cb4201bf7f18867c68d2992ef7ac8a8289d01b5",
+    "files": [
+      {"url": "https://gitlab.com/gnutls/gnutls/-/raw/2cb4201bf7f18867c68d2992ef7ac8a8289d01b5/lib/algorithms/ciphersuites.c", "sha256": "9e119caa1085d8b05a8dd791c68cafc25004e252391300b4b0ab41c0bc4dbd60"}
+    ]
+  }
+}
