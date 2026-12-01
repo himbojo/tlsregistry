@@ -87,4 +87,14 @@ jobs:
       - name: warm the Go module proxy
         env:
           TAG: ${{ needs.validate.outputs.tag }}
-        run: curl -fsS "https://proxy.golang.org/github.com/${GITHUB_REPOSITORY,,}/@v/${TAG}.info" || true
+        # Asking too early makes the proxy cache a "not found" for up to
+        # 30 minutes, so give GitHub a moment and retry. Best effort only.
+        run: |
+          base="https://proxy.golang.org/github.com/${GITHUB_REPOSITORY,,}/@v/${TAG}"
+          for delay in 60 60 120 240; do
+            sleep "$delay"
+            if curl -fsS "${base}.info" && curl -fsS -o /dev/null "${base}.zip"; then
+              echo "proxy serves ${TAG}"; exit 0
+            fi
+          done
+          echo "::warning::proxy.golang.org is not serving ${TAG} yet; it will on first use"
